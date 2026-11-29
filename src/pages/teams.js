@@ -93,7 +93,7 @@ function Teams() {
 
     try {
       const results = await fetchFootballApi(
-        `/teams?name=${encodeURIComponent(query)}`
+        `/teams?search=${encodeURIComponent(query)}`
       );
 
       const enriched = await Promise.all(

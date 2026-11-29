@@ -126,7 +126,7 @@ function CoachStats() {
         if (cancelled) return;
 
         setTrophies(withFlags);
-        writeCache(cacheKey, withFlags);
+        writeCache(cacheKey, withFlags, { allowEmpty: true });
       } catch (err) {
         if (cancelled || err.name === "AbortError") return;
         setTrophies([]);
@@ -154,7 +154,7 @@ function CoachStats() {
         <div className="flex-center" style={{ marginTop: "1rem" }}>
           <Link to="/teams" className="btn-secondary">
             <i className="fa-solid fa-arrow-left" aria-hidden="true" />
-            Back to team search
+            &nbsp;&nbsp;Back to team search
           </Link>
         </div>
       </div>
@@ -235,7 +235,7 @@ function CoachStats() {
         </div>
       </div>
 
-      <h2 className="section-title" style={{ marginTop: "1.5rem" }}>
+      <h2 className="section-title" style={{ marginTop: "1.5rem", borderRadius: "var(--border-radius-lg) var(--border-radius-lg) 0 0" }}>
         Career history
       </h2>
       {career.length === 0 ? (
@@ -266,7 +266,7 @@ function CoachStats() {
         </div>
       )}
 
-      <h2 className="section-title" style={{ marginTop: "1.5rem" }}>
+      <h2 className="section-title" style={{ marginTop: "1.5rem", borderRadius: "var(--border-radius-lg) var(--border-radius-lg) 0 0" }}>
         Trophies won
       </h2>
       <TrophyList

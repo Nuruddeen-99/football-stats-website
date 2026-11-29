@@ -4,7 +4,7 @@ import Loader from "./Loader";
 import { fetchFootballApi } from "../api/football";
 import { readCache, writeCache } from "../utils/cache";
 
-function PlayerLeaderboard({ endpoint, statLabel, getStat, cachePrefix }) {
+function PlayerLeaderboard({ endpoint, statLabel, getStat, cachePrefix, icon }) {
   const { id, season } = useParams();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,7 +38,7 @@ function PlayerLeaderboard({ endpoint, statLabel, getStat, cachePrefix }) {
 
         const list = Array.isArray(data) ? data : [];
         setRows(list);
-        writeCache(cacheKey, list);
+        writeCache(cacheKey, list, { allowEmpty: true });
       } catch (err) {
         if (cancelled || err.name === "AbortError") return;
         setRows([]);
@@ -74,17 +74,12 @@ function PlayerLeaderboard({ endpoint, statLabel, getStat, cachePrefix }) {
     );
   }
 
-  const league = rows[0]?.statistics?.[0]?.league;
-
   return (
     <div className="table-card">
       <div className="league-banner">
-        {league?.logo && <img src={league.logo} alt="" loading="lazy" />}
+        {icon && <img src={icon} alt="" loading="lazy" />}
         <div>
-          <h2>{league?.name || "League"}</h2>
-          <p>
-            {statLabel} · Season {season}
-          </p>
+          <h2>{statLabel}</h2>
         </div>
       </div>
 

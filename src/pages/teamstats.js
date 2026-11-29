@@ -117,7 +117,7 @@ function Teamstats() {
         <div className="flex-center" style={{ marginTop: "1rem" }}>
           <Link to="/teams" className="btn-secondary">
             <i className="fa-solid fa-arrow-left" aria-hidden="true" />
-            Back to team search
+            &nbsp;&nbsp;Back to team search
           </Link>
         </div>
       </div>
@@ -160,7 +160,7 @@ function Teamstats() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2>{league?.name || "League"}</h2>
             <p>
-              {league?.country || "Season"} · {selectedSeason}
+              {league?.country || "Season"}
             </p>
           </div>
           <FormBadges form={form} />

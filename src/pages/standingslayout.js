@@ -3,6 +3,8 @@ import { Outlet, useParams, useNavigate, NavLink, useLocation } from "react-rout
 import SeasonSelect from "../components/SeasonSelect";
 import { CURRENT_SEASON, SEASONS } from "../data/seasons";
 import { findCompetition, getCompetitionLogo } from "../data/competitions";
+import { getLeagueInfo } from "../utils/leagues";
+import { getCountryFlagUrl } from "../utils/flags";
 import "../css/standings.css";
 import "../css/api-football.css";
 
@@ -22,7 +24,18 @@ function StandingsLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
+  // Predefined competitions use their local logo files. Anything opened from
+  // the league search only exists in API-Football, so fall back to the
+  // name/logo remembered from the search results.
   const league = findCompetition(id);
+  const searchedLeague = league ? null : getLeagueInfo(id);
+  const leagueName = league?.name || searchedLeague?.name || "League standings";
+  const leagueLogo = league
+    ? getCompetitionLogo(league)
+    : searchedLeague?.logo || null;
+  const leagueCountry = league?.country || searchedLeague?.country || null;
+  const countryFlag = getCountryFlagUrl(leagueCountry);
+
   const currentSeason = season || CURRENT_SEASON;
 
   // The season segment is optional in the route, so both /standings/39 and
@@ -56,16 +69,23 @@ function StandingsLayout() {
     <div>
       <div className="page-header-row">
         <div className="league-identity">
-          {league && (
+          {leagueLogo && (
             <img
-              src={getCompetitionLogo(league)}
+              src={leagueLogo}
               alt=""
               className="league-identity-logo"
             />
           )}
           <div>
-            <h1>{league?.name || "League standings"}</h1>
-            <p>Season {currentSeason}</p>
+            <h1>{leagueName}</h1>
+            {leagueCountry && (
+              <p className="league-country">
+                {countryFlag && (
+                  <img src={countryFlag} alt="" className="league-country-flag" />
+                )}
+                <span>{leagueCountry}</span>
+              </p>
+            )}
           </div>
         </div>
 

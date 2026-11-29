@@ -5,6 +5,9 @@ import {
   COMPETITION_GROUPS,
   getCompetitionLogo,
 } from "../data/competitions";
+import { fetchFootballApi } from "../api/football";
+import { readCache, writeCache } from "../utils/cache";
+import { normalizeLeagueResults, rememberLeagueResults } from "../utils/leagues";
 import "../css/header.css";
 
 const navLinkClass = ({ isActive }) => (isActive ? "nav-link active" : "nav-link");
@@ -15,11 +18,31 @@ function Header() {
   const headerRef = useRef(null);
   const location = useLocation();
 
+  // League search inside the Leagues dropdown
+  const [leagueQuery, setLeagueQuery] = useState("");
+  const [leagueResults, setLeagueResults] = useState(null);
+  const [searchedLeagueQuery, setSearchedLeagueQuery] = useState("");
+  const [leagueSearchLoading, setLeagueSearchLoading] = useState(false);
+  const [leagueSearchError, setLeagueSearchError] = useState(null);
+  const leagueSearchRequest = useRef(0);
+
   // Close every panel whenever the route changes.
   useEffect(() => {
     setStandingsOpen(false);
     setMenuOpen(false);
   }, [location.pathname]);
+
+  // Reopening the dropdown should always start from the predefined leagues.
+  useEffect(() => {
+    if (standingsOpen) return;
+
+    leagueSearchRequest.current += 1;
+    setLeagueQuery("");
+    setLeagueResults(null);
+    setSearchedLeagueQuery("");
+    setLeagueSearchLoading(false);
+    setLeagueSearchError(null);
+  }, [standingsOpen]);
 
   // Close on outside click / Escape.
   useEffect(() => {
@@ -64,6 +87,65 @@ function Header() {
     setMenuOpen(false);
   };
 
+  const clearLeagueSearch = () => {
+    leagueSearchRequest.current += 1;
+    setLeagueQuery("");
+    setLeagueResults(null);
+    setSearchedLeagueQuery("");
+    setLeagueSearchLoading(false);
+    setLeagueSearchError(null);
+  };
+
+  const handleLeagueSearch = async (event) => {
+    event.preventDefault();
+    const query = leagueQuery.trim();
+
+    if (!query) {
+      clearLeagueSearch();
+      return;
+    }
+
+    const requestId = leagueSearchRequest.current + 1;
+    leagueSearchRequest.current = requestId;
+
+    setSearchedLeagueQuery(query);
+    setLeagueSearchError(null);
+
+    const cacheKey = `league-search-${query.toLowerCase()}`;
+    const cached = readCache(cacheKey);
+
+    if (cached) {
+      const results = normalizeLeagueResults(cached);
+      rememberLeagueResults(results);
+      setLeagueResults(results);
+      setLeagueSearchLoading(false);
+      return;
+    }
+
+    // Empty array means "search active, results pending" (null = predefined).
+    setLeagueResults([]);
+    setLeagueSearchLoading(true);
+
+    try {
+      const response = await fetchFootballApi(
+        `/leagues?search=${encodeURIComponent(query)}`
+      );
+
+      if (leagueSearchRequest.current !== requestId) return;
+
+      const results = normalizeLeagueResults(response);
+      rememberLeagueResults(results);
+      setLeagueResults(results);
+      writeCache(cacheKey, results, { allowEmpty: true });
+    } catch (err) {
+      if (leagueSearchRequest.current !== requestId) return;
+      setLeagueResults([]);
+      setLeagueSearchError(err.message || "Unable to search leagues right now.");
+    } finally {
+      if (leagueSearchRequest.current === requestId) setLeagueSearchLoading(false);
+    }
+  };
+
   return (
     <header className="site-header" ref={headerRef}>
       <div className="site-header-inner">
@@ -102,7 +184,7 @@ function Header() {
                 aria-haspopup="true"
                 onClick={() => setStandingsOpen((open) => !open)}
               >
-                League Standings
+                Leagues
                 <i
                   className={`fa-solid fa-chevron-${standingsOpen ? "up" : "down"}`}
                   aria-hidden="true"
@@ -111,27 +193,118 @@ function Header() {
 
               {standingsOpen && (
                 <div className="dropdown-panel">
-                  {Object.entries(COMPETITION_GROUPS).map(([category, leagues]) => (
-                    <div className="dropdown-column" key={category}>
-                      <span className="dropdown-heading">{category}</span>
-                      {leagues.map((league) => (
-                        <Link
-                          key={league.id}
-                          to={`/standings/${league.id}`}
-                          className="dropdown-item"
-                          onClick={closeMenus}
-                        >
-                          <img
-                            src={getCompetitionLogo(league)}
-                            alt=""
-                            className="dropdown-logo"
-                            loading="lazy"
-                          />
-                          <span>{league.name}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  ))}
+                  {leagueResults !== null ? (
+                    leagueSearchLoading ? (
+                      <div
+                        className="dropdown-status"
+                        aria-live="polite"
+                        aria-busy="true"
+                      >
+                        <i className="fa-solid fa-spinner fa-spin" aria-hidden="true" />
+                        <span>Searching leagues…</span>
+                      </div>
+                    ) : leagueSearchError ? (
+                      <div className="dropdown-status is-error" role="alert">
+                        <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
+                        <span>{leagueSearchError}</span>
+                      </div>
+                    ) : leagueResults.length === 0 ? (
+                      <div className="dropdown-status" aria-live="polite">
+                        <span>No leagues found for “{searchedLeagueQuery}”.</span>
+                      </div>
+                    ) : (
+                      <div className="dropdown-results" aria-label="League search results">
+                        {leagueResults.map((entry) => (
+                          <Link
+                            key={entry.league.id}
+                            to={`/standings/${entry.league.id}`}
+                            className="dropdown-item"
+                            onClick={closeMenus}
+                            title={`View ${entry.league.name} standings${
+                              entry.country?.name ? ` · ${entry.country.name}` : ""
+                            }`}
+                          >
+                            {entry.league.logo ? (
+                              <img
+                                src={entry.league.logo}
+                                alt=""
+                                className="dropdown-logo"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <span
+                                className="dropdown-logo dropdown-logo-fallback"
+                                aria-hidden="true"
+                              >
+                                <i className="fa-solid fa-trophy" />
+                              </span>
+                            )}
+                            <span>{entry.league.name}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    )
+                  ) : (
+                    Object.entries(COMPETITION_GROUPS).map(([category, leagues]) => (
+                      <div className="dropdown-column" key={category}>
+                        <span className="dropdown-heading">{category}</span>
+                        {leagues.map((league) => (
+                          <Link
+                            key={league.id}
+                            to={`/standings/${league.id}`}
+                            className="dropdown-item"
+                            onClick={closeMenus}
+                          >
+                            <img
+                              src={getCompetitionLogo(league)}
+                              alt=""
+                              className="dropdown-logo"
+                              loading="lazy"
+                            />
+                            <span>{league.name}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    ))
+                  )}
+
+                  <form
+                    className="league-search dropdown-search"
+                    onSubmit={handleLeagueSearch}
+                    role="search"
+                  >
+                    <label htmlFor="header-league-search" className="sr-only">
+                      Search leagues
+                    </label>
+                    <input
+                      id="header-league-search"
+                      type="search"
+                      className="league-search-input"
+                      placeholder="Search leagues…"
+                      value={leagueQuery}
+                      onChange={(event) => setLeagueQuery(event.target.value)}
+                      autoComplete="off"
+                    />
+                    <button
+                      type="submit"
+                      className="league-search-submit"
+                      aria-label="Search leagues"
+                      title="Search leagues"
+                    >
+                      <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+                    </button>
+                    {leagueResults !== null && (
+                      <button
+                        type="button"
+                        className="league-search-clear"
+                        onClick={clearLeagueSearch}
+                        aria-label="Clear league search"
+                        title="Clear search"
+                      >
+                        <i className="fa-solid fa-xmark" aria-hidden="true" />
+                      </button>
+                    )}
+                  </form>
                 </div>
               )}
             </li>

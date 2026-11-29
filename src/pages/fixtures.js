@@ -23,6 +23,7 @@ function Fixtures() {
         data-theme="blue"
         data-show-logos="true"
         data-show-error="true"
+        data-favorite="true"
         data-target-game="modal"
         data-target-team="modal"
         data-target-player="modal"

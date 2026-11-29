@@ -6,6 +6,7 @@ function YellowCards() {
       endpoint="topyellowcards"
       cachePrefix="top-yellow-cards"
       statLabel="Yellow cards"
+      icon="/svgs/yellow-card.svg"
       getStat={(stats) => stats.cards?.yellow ?? 0}
     />
   );

@@ -12,6 +12,11 @@ import "../css/playerstats.css";
 const dash = (value) =>
   value === null || value === undefined || value === "" ? "–" : value;
 
+// API-Football uses null for "nothing recorded" in stat totals. On the stats
+// table those should read as 0 rather than a dash.
+const statValue = (value) =>
+  value === null || value === undefined || value === "" ? 0 : value;
+
 function formatTransferDate(dateString) {
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return dateString || "Unknown date";
@@ -91,6 +96,7 @@ function PlayerStats() {
   const [playerData, setPlayerData] = useState(null);
   const [loadingStats, setLoadingStats] = useState(true);
   const [statsError, setStatsError] = useState(null);
+  const [selectedLeagueIndex, setSelectedLeagueIndex] = useState(0);
 
   const [transfers, setTransfers] = useState([]);
   const [currentTeam, setCurrentTeam] = useState(null);
@@ -196,6 +202,11 @@ function PlayerStats() {
     };
   }, [playerId, selectedSeason]);
 
+  // A new season (or a new player) starts on its first competition entry.
+  useEffect(() => {
+    setSelectedLeagueIndex(0);
+  }, [playerData]);
+
   // Transfer history (also used to derive the current club)
   useEffect(() => {
     const cacheKey = `player-transfers-${playerId}`;
@@ -234,7 +245,11 @@ function PlayerStats() {
 
         setTransfers(sorted);
         setCurrentTeam(latestTeam);
-        writeCache(cacheKey, { transfers: sorted, currentTeam: latestTeam });
+        // Only cache a non-empty transfer list: an empty response is usually a
+        // partial/failed lookup and should be retried on the next visit.
+        if (sorted.length > 0) {
+          writeCache(cacheKey, { transfers: sorted, currentTeam: latestTeam });
+        }
       } catch (err) {
         if (cancelled || err.name === "AbortError") return;
         setTransfers([]);
@@ -291,7 +306,7 @@ function PlayerStats() {
         if (cancelled) return;
 
         setTrophies(withFlags);
-        writeCache(cacheKey, withFlags);
+        writeCache(cacheKey, withFlags, { allowEmpty: true });
       } catch (err) {
         if (cancelled || err.name === "AbortError") return;
         setTrophies([]);
@@ -343,7 +358,14 @@ function PlayerStats() {
   }
 
   const player = profile.player || {};
-  const stats = playerData?.statistics?.[0] || null;
+  const statistics = Array.isArray(playerData?.statistics)
+    ? playerData.statistics
+    : [];
+  const leagueIndex =
+    statistics.length > 0
+      ? Math.min(selectedLeagueIndex, statistics.length - 1)
+      : 0;
+  const stats = statistics[leagueIndex] || null;
   const displayTeam = currentTeam || stats?.team || null;
   const displayName =
     [player.firstname, player.lastname].filter(Boolean).join(" ") || player.name;
@@ -353,49 +375,49 @@ function PlayerStats() {
         {
           title: "Appearances",
           rows: [
-            ["Appearances", stats.games?.appearences],
-            ["Minutes played", stats.games?.minutes],
-            ["Position", stats.games?.position],
-            ["Rating", stats.games?.rating],
+            ["Appearances", statValue(stats.games?.appearences)],
+            ["Minutes played", statValue(stats.games?.minutes)],
+            ["Position", stats.games?.position || "–"],
+            ["Rating", statValue(stats.games?.rating)],
           ],
         },
         {
           title: "Attacking",
           rows: [
-            ["Goals", stats.goals?.total],
-            ["Assists", stats.goals?.assists],
-            ["Shots", stats.shots?.total],
-            ["Shots on target", stats.shots?.on],
-            ["Dribble attempts", stats.dribbles?.attempts],
-            ["Successful dribbles", stats.dribbles?.success],
+            ["Goals", statValue(stats.goals?.total)],
+            ["Assists", statValue(stats.goals?.assists)],
+            ["Shots", statValue(stats.shots?.total)],
+            ["Shots on target", statValue(stats.shots?.on)],
+            ["Dribble attempts", statValue(stats.dribbles?.attempts)],
+            ["Successful dribbles", statValue(stats.dribbles?.success)],
           ],
         },
         {
           title: "Passing",
           rows: [
-            ["Total passes", stats.passes?.total],
-            ["Key passes", stats.passes?.key],
-            ["Pass accuracy", stats.passes?.accuracy ? `${stats.passes.accuracy}%` : null],
+            ["Total passes", statValue(stats.passes?.total)],
+            ["Key passes", statValue(stats.passes?.key)],
+            ["Pass accuracy", `${statValue(stats.passes?.accuracy)}%`],
           ],
         },
         {
           title: "Defending",
           rows: [
-            ["Tackles", stats.tackles?.total],
-            ["Blocks", stats.tackles?.blocks],
-            ["Interceptions", stats.tackles?.interceptions],
-            ["Duels won", stats.duels?.won],
-            ["Fouls drawn", stats.fouls?.drawn],
-            ["Fouls committed", stats.fouls?.committed],
+            ["Tackles", statValue(stats.tackles?.total)],
+            ["Blocks", statValue(stats.tackles?.blocks)],
+            ["Interceptions", statValue(stats.tackles?.interceptions)],
+            ["Duels won", statValue(stats.duels?.won)],
+            ["Fouls drawn", statValue(stats.fouls?.drawn)],
+            ["Fouls committed", statValue(stats.fouls?.committed)],
           ],
         },
         {
           title: "Discipline",
           rows: [
-            ["Yellow cards", stats.cards?.yellow],
-            ["Red cards", stats.cards?.red],
-            ["Penalties scored", stats.penalty?.scored],
-            ["Penalties missed", stats.penalty?.missed],
+            ["Yellow cards", statValue(stats.cards?.yellow)],
+            ["Red cards", statValue(stats.cards?.red)],
+            ["Penalties scored", statValue(stats.penalty?.scored)],
+            ["Penalties missed", statValue(stats.penalty?.missed)],
           ],
         },
       ]
@@ -419,7 +441,6 @@ function PlayerStats() {
             <h1>{displayName}</h1>
             <p>
               {player.position || stats?.games?.position || "Player"}
-              {player.nationality ? ` · ${player.nationality}` : ""}
             </p>
           </div>
         </div>
@@ -468,7 +489,7 @@ function PlayerStats() {
       </div>
 
       <div className="section-title section-title-flex" style={{ marginTop: "1.5rem" }}>
-        <h2>Season {selectedSeason} statistics</h2>
+        <h2>Seasonal statistics</h2>
         <SeasonSelect value={selectedSeason} onChange={handleSeasonChange} />
       </div>
 
@@ -490,46 +511,75 @@ function PlayerStats() {
           </div>
         </div>
       ) : (
-        <div className="table-card" style={{ borderRadius: "0 0 12px 12px" }}>
-          <div className="league-banner">
-            {stats.team?.logo && <img src={stats.team.logo} alt="" loading="lazy" />}
-            <div>
-              <h2>{stats.team?.name || "Club"}</h2>
-              <p>
-                {stats.league?.name || "League"} · {selectedSeason}
-              </p>
+        <>
+          {statistics.length > 1 && (
+            <div
+              className="league-toggle"
+              role="tablist"
+              aria-label="Competitions this season"
+            >
+              {statistics.map((entry, index) => {
+                const leagueName = entry.league?.name || "League";
+                const isActive = index === leagueIndex;
+
+                return (
+                  <button
+                    key={`${entry.league?.id ?? "league"}-${entry.team?.id ?? "team"}-${index}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`league-toggle-item${isActive ? " is-active" : ""}`}
+                    onClick={() => setSelectedLeagueIndex(index)}
+                    title={`${leagueName}${entry.team?.name ? ` · ${entry.team.name}` : ""}`}
+                  >
+                    {leagueName}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="table-card">
+            <div className="league-banner">
+              {stats.team?.logo && <img src={stats.team.logo} alt="" loading="lazy" />}
+              <div>
+                <h2>{stats.team?.name || "Club"}</h2>
+                <p>
+                  {stats.league?.name || "League"}
+                </p>
+              </div>
+            </div>
+
+            <div className="table-scroll">
+              <table className="stats-table">
+                <thead>
+                  <tr>
+                    <th>Statistic</th>
+                    <th className="num">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {statSections.map((section) => (
+                    <Fragment key={section.title}>
+                      <tr className="table-section-row">
+                        <td colSpan="2">{section.title}</td>
+                      </tr>
+                      {section.rows.map(([label, value]) => (
+                        <tr key={label}>
+                          <td>{label}</td>
+                          <td className="num">{dash(value)}</td>
+                        </tr>
+                      ))}
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-
-          <div className="table-scroll">
-            <table className="stats-table">
-              <thead>
-                <tr>
-                  <th>Statistic</th>
-                  <th className="num">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {statSections.map((section) => (
-                  <Fragment key={section.title}>
-                    <tr className="table-section-row">
-                      <td colSpan="2">{section.title}</td>
-                    </tr>
-                    {section.rows.map(([label, value]) => (
-                      <tr key={label}>
-                        <td>{label}</td>
-                        <td className="num">{dash(value)}</td>
-                      </tr>
-                    ))}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        </>
       )}
 
-      <h2 className="section-title" style={{ marginTop: "1.5rem" }}>
+      <h2 className="section-title" style={{ marginTop: "1.5rem", borderRadius: "var(--border-radius-lg) var(--border-radius-lg) 0 0" }}>
         Transfer history
       </h2>
       {loadingTransfers ? (
@@ -581,7 +631,7 @@ function PlayerStats() {
         </div>
       )}
 
-      <h2 className="section-title" style={{ marginTop: "1.5rem" }}>
+      <h2 className="section-title" style={{ marginTop: "1.5rem", borderRadius: "var(--border-radius-lg) var(--border-radius-lg) 0 0" }}>
         Trophies won
       </h2>
       <TrophyList

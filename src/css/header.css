@@ -171,6 +171,46 @@
   flex-shrink: 0;
 }
 
+.dropdown-logo-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.65rem;
+}
+
+/* League search inside the Leagues dropdown */
+.dropdown-panel .dropdown-search {
+  grid-column: 1 / -1;
+  justify-self: end;
+  width: min(100%, 320px);
+  margin: 0.15rem 0 0;
+}
+
+.dropdown-results {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.2rem 1.25rem;
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+}
+
+.dropdown-status {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.dropdown-status.is-error {
+  color: #fca5a5;
+}
+
 /* Mobile */
 .nav-toggle {
   display: none;
@@ -252,6 +292,16 @@
   .dropdown-item {
     padding: 0.55rem 0.6rem;
     font-size: 0.9rem;
+  }
+
+  .dropdown-panel .dropdown-search {
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .dropdown-results {
+    grid-template-columns: 1fr;
+    max-height: none;
   }
 }
 

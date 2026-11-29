@@ -256,6 +256,17 @@ export function getFlagUrl(countryCode) {
   );
 }
 
+// Synchronous variant for render paths that cannot await (the lookup table is
+// static, so no request is needed).
+export function getCountryFlagUrl(countryName) {
+  if (!countryName || typeof countryName !== "string") return null;
+
+  const normalized = normalizeName(countryName);
+  if (!normalized) return null;
+
+  return getFlagUrl(SPECIAL_CODES[normalized] || COUNTRY_CODES[normalized] || null);
+}
+
 export async function getFlagForCountry(countryName) {
   const code = await getCountryCode(countryName);
   return getFlagUrl(code);

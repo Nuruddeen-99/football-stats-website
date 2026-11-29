@@ -6,6 +6,7 @@ function Goals() {
       endpoint="topscorers"
       cachePrefix="top-scorers"
       statLabel="Goals"
+      icon="/svgs/goal.svg"
       getStat={(stats) => {
         const goals = stats.goals?.total ?? 0;
         const penalties = stats.penalty?.scored ?? 0;

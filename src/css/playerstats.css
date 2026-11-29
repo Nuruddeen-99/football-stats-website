@@ -19,6 +19,75 @@
   font-weight: inherit;
 }
 
+/* Competition switcher for players who appeared in several leagues/cups */
+.league-toggle {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.55rem 0;
+  padding-bottom: 0.4rem;
+  overflow-x: auto;
+  background-color: #16202f0a;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+.league-toggle::-webkit-scrollbar {
+  height: 6px;
+}
+
+.league-toggle::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.league-toggle::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
+}
+
+.league-toggle-item {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.9rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.league-toggle-item:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.league-toggle-item:focus-visible {
+  outline: 2px solid var(--accent-green);
+  outline-offset: 2px;
+}
+
+.league-toggle-item.is-active {
+  color: #06281c;
+  background: var(--accent-green);
+  border-color: var(--accent-green);
+  font-weight: 600;
+}
+
+.league-toggle-item.is-active:hover {
+  color: #06281c;
+  background: var(--accent-green-hover);
+  border-color: var(--accent-green-hover);
+}
+
 .player-identity, .coach-identity {
   display: flex;
   align-items: center;

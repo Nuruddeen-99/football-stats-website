@@ -35,7 +35,13 @@ function TeamInfo() {
 
         const cachedTeam = readCache(teamKey);
         const cachedCoach = readCache(coachKey);
-        const cachedSquad = readCache(squadKey);
+        // An empty squad is never a useful cache entry: treat it as a miss so a
+        // rate-limited or partial fetch is retried on the next visit.
+        const storedSquad = readCache(squadKey);
+        const cachedSquad =
+          Array.isArray(storedSquad) && storedSquad.length > 0
+            ? storedSquad
+            : null;
 
         const settled = await Promise.allSettled([
           cachedTeam
@@ -76,6 +82,8 @@ function TeamInfo() {
 
         if (!cachedTeam) writeCache(teamKey, teamData);
         if (!cachedCoach && coachData) writeCache(coachKey, coachData);
+        // writeCache ignores the empty fallback produced when the squad request
+        // fails, so the next visit retries instead of showing an empty squad.
         if (!cachedSquad) writeCache(squadKey, squadData);
 
         setTeam(teamData);
@@ -110,7 +118,7 @@ function TeamInfo() {
         <div className="flex-center" style={{ marginTop: "1rem" }}>
           <Link to="/teams" className="btn-secondary">
             <i className="fa-solid fa-arrow-left" aria-hidden="true" />
-            Back to team search
+            &nbsp;&nbsp;Back to team search
           </Link>
         </div>
       </div>
@@ -131,9 +139,6 @@ function TeamInfo() {
           <img src={team.team.logo} alt="" className="league-identity-logo" />
           <div>
             <h1>{team.team.name}</h1>
-            <p>
-              {team.team.country || "Club"} · Founded {dash(team.team.founded)}
-            </p>
           </div>
         </div>
       </div>
@@ -180,7 +185,7 @@ function TeamInfo() {
         </div>
       </div>
 
-      <h2 className="section-title" style={{ marginTop: "1.5rem" }}>
+      <h2 className="section-title" style={{ marginTop: "1.5rem", borderRadius: "var(--border-radius-lg) var(--border-radius-lg) 0 0" }}>
         Coach
       </h2>
       {coach ? (
@@ -208,7 +213,7 @@ function TeamInfo() {
         </div>
       )}
 
-      <h2 className="section-title" style={{ marginTop: "1.5rem" }}>
+      <h2 className="section-title" style={{ marginTop: "1.5rem", borderRadius: "var(--border-radius-lg) var(--border-radius-lg) 0 0" }}>
         Squad {players.length > 0 && <span className="section-count">{players.length}</span>}
       </h2>
       {squadSections.length > 0 ? (
