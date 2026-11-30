@@ -2,9 +2,7 @@
   command = "npm run build"
   publish = "build"
   functions = "netlify/functions"
-
-[functions]
-  node_version = "20"
+  environment = { NODE_VERSION = "20" }
 
 # Proxy the browser to the serverless function.
 [[redirects]]
