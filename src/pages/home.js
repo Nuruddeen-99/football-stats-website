@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Loader from "../components/Loader";
 import "../css/home.css";
 
-const NEWS_API_URL = "https://newsapi.org/v2/everything";
-const NEWS_API_KEY = process.env.REACT_APP_NEWS_API_KEY;
+const NEWS_API_URL = "/api/news";
 const PAGE_SIZE = 12;
 const FALLBACK_IMAGE = "/logos/defaultimg.png";
 
@@ -130,15 +129,6 @@ function Home() {
     const requestId = requestRef.current + 1;
     requestRef.current = requestId;
 
-    if (!NEWS_API_KEY) {
-      setArticles([]);
-      setError(
-        "News is unavailable: add REACT_APP_NEWS_API_KEY to your .env file and restart the app."
-      );
-      setLoading(false);
-      return;
-    }
-
     // Searches use the exact phrase and are matched only against the title and
     // description. Combined with relevance sorting, this keeps results about
     // the searched club/player instead of articles that merely mention it in
@@ -152,7 +142,6 @@ function Home() {
       language: "en",
       sortBy: phrase ? "relevancy" : "publishedAt",
       pageSize: phrase ? "48" : "100",
-      apiKey: NEWS_API_KEY,
       searchIn: "title,description",
     });
 
