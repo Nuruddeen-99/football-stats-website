@@ -3,7 +3,7 @@ import ApiSportsWidget from "../components/ApiSportsWidget";
 import { CURRENT_SEASON } from "../data/seasons";
 
 function Standings() {
-  const apiKey = process.env.API_KEY;
+  const apiKey = process.env.REACT_APP_API_KEY;
   const { id, season } = useParams();
 
   const currentSeason = season || CURRENT_SEASON;
