@@ -2,7 +2,7 @@ import ApiSportsWidget from "../components/ApiSportsWidget";
 import "../css/api-football.css";
 
 function Fixtures() {
-  const apiKey = process.env.REACT_APP_API_KEY;
+  const apiKey = process.env.API_KEY;
 
   return (
     <>

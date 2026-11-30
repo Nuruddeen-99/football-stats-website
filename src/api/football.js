@@ -1,5 +1,5 @@
 const API_BASE = "https://v3.football.api-sports.io";
-const API_KEY = process.env.REACT_APP_API_KEY;
+const API_KEY = process.env.API_KEY;
 
 function extractErrorMessage(errors) {
   if (!errors) return "";

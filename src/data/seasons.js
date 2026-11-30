@@ -7,7 +7,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 const FREE_PLAN_LATEST_SEASON = 2024;
 const FREE_PLAN_EARLIEST_SEASON = 2022;
 
-const configuredSeason = process.env.REACT_APP_DEFAULT_SEASON;
+const configuredSeason = process.env.DEFAULT_SEASON;
 
 export const CURRENT_SEASON = String(
   configuredSeason || Math.min(CURRENT_YEAR, FREE_PLAN_LATEST_SEASON)
